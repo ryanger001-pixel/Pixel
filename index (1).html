@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Pixel Quest: Kaidah Pencacahan</title>
+<meta name="claude:search" content="Game edukasi bergaya pixel art tentang kaidah pencacahan (aturan penjumlahan, perkalian, permutasi, kombinasi). Pemain mengisi nama dan kelas, memilih karakter, membaca tujuan dan materi, melawan monster dan bos per level dengan item, lalu mengisi refleksi. Mirip game RPG retro 8-bit untuk kelas matematika.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#150d2b;--pn:#2a1b4d;--pn2:#3b2766;--tx:#fff;--ac:#ffd23f;--ok:#4ade80;--no:#f87171;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'VT323',monospace;font-size:22px;line-height:1.25}
+h1,h2,h3,.px,button{font-family:'Press Start 2P',monospace}
+#app{max-width:980px;margin:0 auto;padding:12px}
+h1{font-size:18px;color:var(--ac);line-height:1.5;margin:8px 0}
+h2{font-size:13px;color:var(--ac);line-height:1.5;margin:0 0 8px}
+h3{font-size:11px;line-height:1.5;margin:6px 0}
+.card{background:var(--pn);border:4px solid #000;box-shadow:inset -4px -4px 0 #0005,inset 4px 4px 0 #fff2;padding:12px;margin:10px 0}
+button{font-size:11px;color:#000;background:var(--ac);border:4px solid #000;padding:10px 12px;cursor:pointer;box-shadow:inset -4px -4px 0 #0004;margin:4px 4px 4px 0;line-height:1.4}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.alt{background:#fff}
+button.opt{width:100%;text-align:left;background:var(--pn2);color:#fff;font-size:11px;line-height:1.6;margin:4px 0}
+button.opt.ok{background:#166534}button.opt.no{background:#991b1b}
+input,textarea,select{width:100%;font:inherit;font-size:22px;background:#0b0618;color:#fff;border:4px solid #000;padding:6px;margin:4px 0 10px}
+canvas{image-rendering:pixelated;display:block;margin:6px auto}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.ch{cursor:pointer;text-align:center}.ch.sel{outline:4px solid var(--ac)}
+.bar{height:16px;background:#000;border:2px solid #000}.bar i{display:block;height:100%;background:var(--no)}
+.tag{display:inline-block;background:var(--no);color:#000;font:9px 'Press Start 2P',monospace;padding:3px 5px}
+.lock{opacity:.5}.fb{border-color:var(--ac)}
+#battle{display:block}
+@media (orientation:landscape) and (min-width:640px){#battle{display:grid;grid-template-columns:260px 1fr;gap:12px;align-items:start}}
+</style></head><body><div id="app"></div>
+<script>
+const P={k:'#1a1a2e',w:'#fff',g:'#4ade80',G:'#16a34a',r:'#ef4444',D:'#991b1b',y:'#facc15',b:'#3b82f6',p:'#a855f7',o:'#fb923c',n:'#92400e',s:'#fcd9b0',a:'#9ca3af',A:'#4b5563'};
+const S={
+slime:["............","............","....gggg....","...gggggg...","..gggggggg..","..gwkggwkg..","..gwkggwkg..",".gggggggggg.",".gggkkkkggg.",".GgggggggggG","GGGGGGGGGGGG","............"],
+goblin:["..G......G..",".GG......GG.",".GGGGGGGGGG.","..GGGGGGGG..","..GykGGkyG..","..GGGGGGGG..","..GGwGGwGG..","...GGGGGG...","..nnnnnnnn..",".GnnnnnnnnG.","..nn....nn..","..kk....kk.."],
+golem:["..aaaaaaaa..",".aaAaaaaAaa.",".aarraarraa.",".aaaaaaaaaa.","..aAAAAAAa..","aaaaaaaaaaaa","aAaaaaaaaaAa","aAaaaaaaaaAa",".aa.aaaa.aa.",".aa.aaaa.aa.",".AA......AA.","............"],
+naga:["r..........r","rr.rrrrrr.rr",".rrrrrrrrrr.",".rrykrrkyrr.",".rrrrrrrrrr.","..rrwrrwrr..","..rrrrrrrr..",".rrrrrrrrrr.","rrDDrrrrDDrr","rr.rrrrrr.rr","...rr..rr...","...oo..oo..."],
+ksatria:["....aaaa....","...aaaaaa...","...assssa...","...skssks...","...ssssss...","..bbbbbbbb..",".sbbbwwbbbs.",".sbbbwwbbbs.","..bbbbbbbb..","..bb....bb..","..nn....nn..",".nnn....nnn."],
+penyihir:[".....pp.....","....pppp....","...pppppp...","..pppppppp..","...ssssss...","...skssks...","...swwwws...","..pppwwppp..",".pppppppppp.",".sppppppppps","..pppppppp..","..nn....nn.."],
+pemanah:["....gggg....","...gggggg...","..gggggggg..","..gssssssg..","..gskssksg..","...ssssss...","..GGGGGGGG..",".sGGGyyGGGs.",".sGGGGGGGGs.","..GGGGGGGG..","..nn....nn..",".nnn....nnn."]};
+function spr(n,px){const c=document.createElement('canvas');c.width=c.height=12;c.style.width=c.style.height=12*px+'px';const x=c.getContext('2d');S[n].forEach((r,j)=>[...r].forEach((ch,i)=>{if(P[ch]){x.fillStyle=P[ch];x.fillRect(i,j,1,1)}}));return c}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const app=document.getElementById('app'),$=s=>document.querySelector(s);
+function show(h){app.innerHTML=h;app.querySelectorAll('[data-s]').forEach(e=>e.replaceWith(spr(e.dataset.s,+e.dataset.px||6)));scrollTo(0,0)}
+
+const CH=[{id:'ksatria',n:'Ksatria Baja',hp:6,it:{ram:0,kri:0,per:1},d:'HP terbanyak (6) + 1 Perisai. Cocok untuk pemain yang suka bertahan.'},
+{id:'penyihir',n:'Penyihir Angka',hp:4,it:{ram:0,kri:2,per:0},d:'HP 4 tetapi membawa 2 Kristal Petunjuk. Cocok untuk pemain yang suka strategi.'},
+{id:'pemanah',n:'Pemanah Logika',hp:5,it:{ram:1,kri:1,per:0},d:'HP 5 + 1 Ramuan + 1 Kristal. Seimbang di segala situasi.'}];
+const LV=[
+{t:'Aturan Penjumlahan',m:{id:'slime',nm:'Slime Hijau',atk:'Lendir Lengket: −1 ❤ jika kamu salah menjawab',lem:'Aturan Penjumlahan (kata kunci “atau”)',d:'Makhluk gelatin penghuni padang rumput. Tubuhnya lembek, tetapi ia menjebak pemain yang asal mengalikan.'},qs:[
+{q:'Di rak ada 5 buku matematika dan 4 buku fisika. Andi hanya boleh mengambil satu buku. Berapa banyak cara memilihnya?',o:['20','9','4','5','1'],a:1,e:'Memilih satu buku dari dua kelompok yang saling lepas (kata kunci “atau”) memakai aturan penjumlahan: 5 + 4 = 9 cara.'},
+{q:'Dari kota A ke kota B tersedia 3 bus, 2 kereta, dan 1 pesawat. Berapa cara berbeda untuk bepergian dari A ke B dengan satu kendaraan?',o:['5','7','6','3','12'],a:2,e:'Hanya memilih satu kendaraan, jadi jumlahkan: 3 + 2 + 1 = 6 cara.'},
+{q:'Dari bilangan 1 sampai 10, dipilih satu bilangan yang merupakan bilangan prima atau kelipatan 4. Berapa banyak pilihannya?',o:['4','2','8','6','10'],a:3,e:'Prima: 2, 3, 5, 7 (4 bilangan). Kelipatan 4: 4, 8 (2 bilangan). Tidak ada yang sama, maka 4 + 2 = 6 pilihan.'}]},
+{t:'Aturan Perkalian',m:{id:'goblin',nm:'Goblin Pencuri',atk:'Colek Cepat: −1 ❤ jika kamu salah menjawab',lem:'Aturan Perkalian (kata kunci “dan”, “kemudian”)',d:'Goblin licik yang mencuri pakaian penduduk desa. Ia gemar menyusun pasangan dan lengah terhadap perhitungan bertahap.'},qs:[
+{q:'Rina memiliki 3 baju dan 4 celana. Berapa banyak pasangan baju dan celana yang dapat ia kenakan?',o:['7','12','1','24','9'],a:1,e:'Memilih baju dan memilih celana adalah langkah berurutan, jadi dikalikan: 3 × 4 = 12 pasangan.'},
+{q:'Kode loker terdiri dari 1 huruf dari {A, B, C, D} diikuti 2 angka berbeda dari {1, 2, 3, 4, 5}. Berapa banyak kode yang mungkin?',o:['9','40','80','100','20'],a:2,e:'Huruf: 4 cara. Angka pertama: 5 cara. Angka kedua (berbeda): 4 cara. Total 4 × 5 × 4 = 80 kode.'},
+{q:'Dari angka 1, 2, 3, 4, 5 akan dibentuk bilangan genap tiga angka tanpa pengulangan angka. Berapa banyak bilangan yang terbentuk?',o:['60','12','36','24','48'],a:3,e:'Isi tempat dengan syarat lebih dulu. Satuan harus genap (2 atau 4): 2 cara. Ratusan: sisa 4 angka = 4 cara. Puluhan: sisa 3 angka = 3 cara. Total 2 × 4 × 3 = 24.'}]},
+{t:'Faktorial dan Permutasi',m:{id:'golem',nm:'Golem Batu Urut',atk:'Hantaman Batu: −1 ❤ jika kamu salah menjawab',lem:'Faktorial dan Permutasi (urutan penting)',d:'Raksasa batu yang tersusun dari balok berurutan. Jika urutan balok diubah, ia menjadi lemah, tetapi ia kebal terhadap pemain yang lupa menghitung urutan.'},qs:[
+{q:'Nilai dari 6! / 4! adalah ...',o:['2','24','30','12','120'],a:2,e:'6! = 6 × 5 × 4!, sehingga 6!/4! = 6 × 5 = 30.'},
+{q:'Dari 6 orang calon akan dipilih ketua, sekretaris, dan bendahara. Berapa banyak susunan pengurus yang mungkin?',o:['20','216','18','120','720'],a:3,e:'Jabatan berbeda berarti urutan penting, jadi permutasi: P(6,3) = 6!/3! = 6 × 5 × 4 = 120.'},
+{q:'Berapa banyak susunan huruf berbeda yang dapat dibentuk dari semua huruf pada kata KAKI?',o:['24','8','6','12','4'],a:3,e:'Ada 4 huruf dengan huruf K muncul 2 kali. Permutasi unsur sama: 4!/2! = 24/2 = 12.'}]},
+{t:'Kombinasi (Pertarungan Bos)',m:{id:'naga',nm:'Naga Combinatorix',boss:1,atk:'Semburan Api Angka: −1 ❤ jika kamu salah menjawab',lem:'Kombinasi (urutan tidak penting) dan gabungan semua aturan',d:'Penjaga harta karun terakhir yang bersisik merah. Sayapnya membawa soal gabungan dari semua kaidah. Kalahkan ia untuk menyelesaikan petualangan!'},qs:[
+{q:'Dari 5 siswa akan dipilih 2 siswa untuk mewakili sekolah dalam lomba. Berapa banyak cara memilihnya?',o:['20','10','7','5','25'],a:1,e:'Dua wakil tidak dibedakan jabatannya, jadi urutan tidak penting: C(5,2) = 5!/(2! × 3!) = 10.'},
+{q:'Dari 8 buku berbeda akan dipilih 3 buku untuk dibawa. Berapa banyak cara memilihnya?',o:['24','336','56','28','11'],a:2,e:'C(8,3) = (8 × 7 × 6)/(3 × 2 × 1) = 336/6 = 56.'},
+{q:'Dari 4 siswa putra dan 3 siswa putri dibentuk tim yang terdiri atas 2 putra dan 1 putri. Berapa banyak tim yang mungkin?',o:['7','12','18','21','36'],a:2,e:'Putra: C(4,2) = 6. Putri: C(3,1) = 3. Dua pilihan terjadi bersamaan (kata “dan”), maka 6 × 3 = 18 tim.'},
+{q:'Ada 6 orang dalam sebuah pertemuan. Setiap dua orang saling bersalaman tepat satu kali. Berapa banyak salaman yang terjadi?',o:['30','12','36','15','21'],a:3,e:'Salaman antara A dan B sama dengan B dan A, jadi urutan tidak penting: C(6,2) = (6 × 5)/2 = 15.'}]}];
+const TUJ=['Menjelaskan perbedaan aturan penjumlahan dan aturan perkalian.','Menentukan banyak cara menyelesaikan masalah kontekstual dengan aturan penjumlahan dan perkalian.','Menghitung nilai faktorial dan menyelesaikan masalah permutasi, termasuk permutasi dengan unsur yang sama.','Menyelesaikan masalah kombinasi dan membedakannya dari permutasi.','Menunjukkan sikap teliti dan tekun dalam bernalar secara sistematis.'];
+const MAT=[
+['1. Aturan Penjumlahan',`<p>Jika suatu kegiatan dapat dilakukan dengan <b>n₁ cara</b> atau <b>n₂ cara</b> atau ... dan semua cara itu saling lepas (tidak ada yang sama), maka:</p><h3>Total = n₁ + n₂ + ...</h3><p>Kata kunci: <b>“atau”</b>. Kamu hanya memilih salah satu kelompok.</p><p><b>Contoh:</b> Ke sekolah bisa naik 3 bus atau 2 angkot. Banyak cara = 3 + 2 = 5.</p>`],
+['2. Aturan Perkalian',`<p>Jika kegiatan terdiri atas beberapa langkah berurutan, langkah 1 ada <b>n₁ cara</b>, langkah 2 ada <b>n₂ cara</b>, dan seterusnya, maka:</p><h3>Total = n₁ × n₂ × ...</h3><p>Kata kunci: <b>“dan”</b>, <b>“kemudian”</b>.</p><p><b>Contoh:</b> 3 baju dan 2 celana: 3 × 2 = 6 pasangan.</p><p><b>Contoh bilangan:</b> bilangan tiga angka dari 1, 2, 3, 4 tanpa pengulangan: 4 × 3 × 2 = 24.</p><p><b>Tips:</b> jika ada syarat (misalnya genap), isi tempat yang bersyarat lebih dulu.</p>`],
+['3. Faktorial dan Permutasi',`<p><b>Faktorial:</b> n! = n × (n−1) × ... × 1, dengan 0! = 1.</p><p><b>Permutasi</b> dipakai bila <b>urutan penting</b> (misalnya jabatan, juara, susunan huruf).</p><h3>P(n,r) = n! / (n−r)!</h3><p>Contoh: P(5,2) = 5!/3! = 5 × 4 = 20.</p><p><b>Permutasi unsur sama:</b></p><h3>n! / (k₁! × k₂! × ...)</h3><p>Contoh: huruf pada kata SASA: 4!/(2! × 2!) = 6 susunan.</p>`],
+['4. Kombinasi',`<p><b>Kombinasi</b> dipakai bila <b>urutan tidak penting</b> (memilih anggota tim, memilih buku, berjabat tangan).</p><h3>C(n,r) = n! / (r! × (n−r)!)</h3><p>Contoh: C(7,3) = (7 × 6 × 5)/(3 × 2 × 1) = 35.</p><p><b>Permutasi atau kombinasi?</b> Pilih ketua dan wakil dari 5 orang: urutan penting, P(5,2) = 20. Pilih 2 orang wakil: urutan tidak penting, C(5,2) = 10.</p><p>Hubungan: P(n,r) = C(n,r) × r!</p>`]];
+
+let st={nama:'',kelas:'',ch:null};
+function pick(id){st.nama=$('#nm').value;st.kelas=$('#kl').value;st.ch=id;scrStart()}
+function scrStart(){show(`<h1>⚔ PIXEL QUEST</h1><div class="px" style="font-size:10px;line-height:1.6">Petualangan Kaidah Pencacahan</div>
+<div class="card"><h2>Data Pemain</h2><label>Nama<input id="nm" maxlength="30" value="${esc(st.nama)}" placeholder="Nama lengkap"></label><label>Kelas<input id="kl" maxlength="14" value="${esc(st.kelas)}" placeholder="contoh: XII IPA 1"></label></div>
+<div class="card"><h2>Pilih Karakter</h2><div class="grid">${CH.map(c=>`<div class="card ch ${st.ch==c.id?'sel':''}" onclick="pick('${c.id}')"><span data-s="${c.id}" data-px="6"></span><h3>${c.n}</h3><div>${c.d}</div></div>`).join('')}</div></div>
+<div id="err" style="color:var(--no)"></div><button onclick="go1()">MULAI ▶</button>`)}
+function go1(){const n=$('#nm').value.trim(),k=$('#kl').value.trim();st.nama=n;st.kelas=k;
+ if(!n||!k||!st.ch){$('#err').textContent='Isi nama, kelas, dan pilih karakter dulu ya!';return}
+ const c=CH.find(x=>x.id==st.ch);Object.assign(st,{max:c.hp,it:{...c.it},score:0,done:[0,0,0,0],stat:[0,0,0,0],ref:null});scrTujuan()}
+function scrTujuan(){show(`<h1>🎯 Tujuan Pembelajaran</h1><div class="card"><p>Halo, <b>${esc(st.nama)}</b> (${esc(st.kelas)})! Setelah menyelesaikan petualangan ini, kamu mampu:</p><ol>${TUJ.map(t=>`<li>${t}</li>`).join('')}</ol></div><button onclick="scrMateri(0)">LANJUT KE MATERI ▶</button>`)}
+function scrMateri(p){const m=MAT[p];show(`<h1>📖 Materi</h1><div class="card"><h2>${m[0]}</h2>${m[1]}</div><div>Halaman ${p+1} dari ${MAT.length}</div>${p?`<button class="alt" onclick="scrMateri(${p-1})">◀ Sebelumnya</button>`:''}${p<MAT.length-1?`<button onclick="scrMateri(${p+1})">Berikutnya ▶</button>`:`<button onclick="scrMap()">KE PETA PETUALANGAN ▶</button>`}`)}
+function scrMap(){const all=st.done.every(x=>x);show(`<h1>🗺 Peta Petualangan</h1>
+<div class="card"><span data-s="${st.ch}" data-px="4"></span><b>${esc(st.nama)}</b> • ${esc(st.kelas)}<br>Skor: ${st.score} • HP: ${st.max}<br>🧪 Ramuan ${st.it.ram} (+1 ❤) • 💎 Kristal ${st.it.kri} (hapus 2 opsi salah) • 🛡 Perisai ${st.it.per} (tahan 1 serangan)</div>
+<button class="alt" onclick="scrMateri(0)">📖 Baca Materi Lagi</button>
+<div class="grid">${LV.map((l,i)=>{const m=l.m,op=i==0||st.done[i-1];return `<div class="card ${op?'':'lock'}"><h2>Level ${i+1}: ${l.t}</h2>${m.boss?'<span class="tag">BOS</span>':''}<span data-s="${m.id}" data-px="${m.boss?7:6}"></span><h3>${m.nm}</h3><div>❤ HP: ${l.qs.length}<br><b>Serangan:</b> ${m.atk}<br><b>Kelemahan:</b> ${m.lem}<br>${m.d}</div>${st.done[i]?'<div class="px" style="font-size:10px;color:var(--ok)">✔ DIKALAHKAN</div>':`<button ${op?'':'disabled'} onclick="startLv(${i})">${op?'LAWAN ⚔':'🔒 Terkunci'}</button>`}</div>`}).join('')}</div>
+${all?'<button onclick="scrRef()">✍ LANJUT KE REFLEKSI ▶</button>':''}`)}
+function startLv(i){Object.assign(st,{lv:i,q:LV[i].qs.map((_,k)=>k),mhp:LV[i].qs.length,hp:st.max,sh:0,miss:{},ls:0,fb:null,hid:[]});battle()}
+function battle(){const L=LV[st.lv],m=L.m,fb=st.fb,k=fb?fb.k:st.q[0],Q=L.qs[k],it=st.it;
+ show(`<div class="card" style="padding:8px">${esc(st.nama)} • ${esc(st.kelas)} • Level ${st.lv+1} • Skor ${st.score}</div><div id="battle"><div>
+<div class="card" style="text-align:center"><h3>${m.nm} ${m.boss?'<span class="tag">BOS</span>':''}</h3><span data-s="${m.id}" data-px="${m.boss?9:7}"></span><div class="bar"><i style="width:${st.mhp/L.qs.length*100}%"></i></div>HP ${st.mhp}/${L.qs.length}</div>
+<div class="card" style="text-align:center"><span data-s="${st.ch}" data-px="4"></span><div>${'❤'.repeat(st.hp)}${'🖤'.repeat(st.max-st.hp)} ${st.sh?'🛡':''}</div>
+<button ${it.ram&&!fb?'':'disabled'} onclick="useItem('ram')">🧪 ${it.ram}</button><button ${it.kri&&!fb?'':'disabled'} onclick="useItem('kri')">💎 ${it.kri}</button><button ${it.per&&!fb?'':'disabled'} onclick="useItem('per')">🛡 ${it.per}</button></div></div>
+<div><div class="card"><h2>${L.t}</h2><p>${Q.q}</p>${Q.o.map((t,j)=>`<button class="opt ${fb?(j==Q.a?'ok':(j==fb.pick?'no':'')):''}" ${fb||st.hid.includes(j)?'disabled':''} style="${st.hid.includes(j)?'text-decoration:line-through':''}" onclick="ans(${j})">${'ABCDE'[j]}. ${t}</button>`).join('')}</div>
+${fb?`<div class="card fb"><h2>${fb.ok?'✔ BENAR! Serangan mengenai musuh!':'✘ SALAH'}</h2>${fb.note?`<p>${fb.note}</p>`:''}<p><b>${fb.ok?'Penjelasan':'Pembahasan'}:</b> Jawaban benar: <b>${'ABCDE'[Q.a]}. ${Q.o[Q.a]}</b>. ${Q.e}</p>${fb.ok||st.hp<=0?'':'<p>Soal ini akan muncul lagi, kamu pasti bisa!</p>'}<button onclick="nxt()">LANJUT ▶</button></div>`:''}</div></div>`)}
+function ans(j){if(st.fb)return;const L=LV[st.lv],k=st.q[0],ok=j==L.qs[k].a;let note='';
+ if(ok){st.q.shift();st.mhp--;if(!st.miss[k])st.ls+=st.lv==3?15:10}
+ else{st.miss[k]=1;st.q.push(st.q.shift());if(st.sh){st.sh=0;note='🛡 Perisai menahan serangan! HP aman.'}else{st.hp--;note=`${L.m.nm} menyerang! ❤ −1`}}
+ st.fb={pick:j,ok,note,k};battle()}
+function useItem(t){if(st.fb||!st.it[t])return;const Q=LV[st.lv].qs[st.q[0]];
+ if(t=='ram'){if(st.hp>=st.max)return;st.hp++}
+ else if(t=='kri'){const w=Q.o.map((_,i)=>i).filter(i=>i!=Q.a&&!st.hid.includes(i));if(w.length<3)return;st.hid.push(...w.sort(()=>Math.random()-.5).slice(0,2))}
+ else{if(st.sh)return;st.sh=1}
+ st.it[t]--;battle()}
+function nxt(){st.fb=null;st.hid=[];if(st.hp<=0)return lose();if(st.mhp<=0)return win();battle()}
+function lose(){const m=LV[st.lv].m;show(`<h1>💀 KALAH</h1><div class="card"><span data-s="${m.id}" data-px="6"></span><p>HP kamu habis dikalahkan ${m.nm}. Baca ulang materi, lalu coba lagi!</p></div><button onclick="startLv(${st.lv})">COBA LAGI ⚔</button><button class="alt" onclick="scrMateri(0)">📖 Materi</button>`)}
+function win(){const L=LV[st.lv],m=L.m,r=['ram','kri','per'][st.lv],rn=['🧪 Ramuan','💎 Kristal Petunjuk','🛡 Perisai'][st.lv];
+ st.done[st.lv]=1;st.score+=st.ls;st.stat[st.lv]=L.qs.length-Object.keys(st.miss).length;if(st.lv<3)st.it[r]++;
+ show(`<h1>🏆 ${m.nm} Dikalahkan!</h1><div class="card"><span data-s="${st.ch}" data-px="6"></span><p>Skor level ini: <b>+${st.ls}</b><br>Benar di percobaan pertama: ${st.stat[st.lv]}/${L.qs.length}</p>${st.lv<3?`<p>Hadiah item: <b>${rn}</b></p>`:'<p>Kamu menaklukkan bos terakhir! 👑</p>'}</div><button onclick="${st.done.every(x=>x)?'scrRef()':'scrMap()'}">${st.done.every(x=>x)?'KE REFLEKSI ▶':'KE PETA ▶'}</button>`)}
+function scrRef(){const sel=i=>`<select id="r${i}"><option>5 - Sangat paham</option><option>4 - Paham</option><option selected>3 - Cukup</option><option>2 - Kurang paham</option><option>1 - Belum paham</option></select>`;
+ show(`<h1>✍ Refleksi Pembelajaran</h1><div class="card"><h2>Seberapa paham kamu?</h2>${LV.map((l,i)=>`<label>${l.t}${sel(i)}</label>`).join('')}</div><div class="card"><h2>Tulis refleksimu</h2><label>Hal yang paling saya pahami hari ini:<textarea id="a1" rows="2"></textarea></label><label>Hal yang masih sulit bagi saya:<textarea id="a2" rows="2"></textarea></label><label>Rencana belajar saya selanjutnya:<textarea id="a3" rows="2"></textarea></label></div><button onclick="scrHasil()">KIRIM REFLEKSI ▶</button>`)}
+function scrHasil(){st.ref={r:LV.map((_,i)=>$('#r'+i).value),a:[1,2,3].map(i=>$('#a'+i).value.trim()||'-')};
+ const tot=LV.reduce((s,l)=>s+l.qs.length,0),ok=st.stat.reduce((a,b)=>a+b,0),pc=Math.round(ok/tot*100),sr=pc>=85?3:pc>=60?2:1;
+ show(`<h1>🎉 Petualangan Selesai!</h1><div class="card" style="text-align:center"><span data-s="${st.ch}" data-px="7"></span><h2>${esc(st.nama)} • ${esc(st.kelas)}</h2><div style="font-size:34px">${'⭐'.repeat(sr)}${'☆'.repeat(3-sr)}</div><p>Skor total: <b>${st.score}</b><br>Benar di percobaan pertama: ${ok}/${tot} (${pc}%)</p></div>
+<div class="card"><h2>Ringkasan Level</h2>${LV.map((l,i)=>`<p>Level ${i+1} ${l.t}: ${st.stat[i]}/${l.qs.length} benar, pemahaman ${esc(st.ref.r[i])}</p>`).join('')}</div>
+<div class="card"><h2>Refleksimu</h2><p><b>Paling dipahami:</b> ${esc(st.ref.a[0])}</p><p><b>Masih sulit:</b> ${esc(st.ref.a[1])}</p><p><b>Rencana belajar:</b> ${esc(st.ref.a[2])}</p></div><div>Screenshot layar ini untuk dikumpulkan ke gurumu.</div><button onclick="st={nama:st.nama,kelas:st.kelas,ch:null};scrStart()">MAIN LAGI ↺</button><button class="alt" onclick="scrMateri(0)">📖 Materi</button>`)}
+scrStart();
+</script></body></html>
